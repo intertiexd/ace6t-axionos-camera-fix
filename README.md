@@ -49,11 +49,13 @@ By contrast, this module:
 
 ## Installation
 
-1. Download the latest **`Ace6T-Camera-Fix-v2.x.zip`** from **[Releases](https://github.com/intertiexd/ace6t-axionos-fix/releases)** *(do not download GitHub's "Source code" zip — the release zip contains the `PLR110` camera files)*.
+1. Download the latest **`Ace6T-Camera-Fix-v2.x.zip`** from **[Releases](https://github.com/intertiexd/ace6t-axionos-camera-fix/releases)** *(do not download GitHub's "Source code" zip — the release zip contains the `PLR110` camera files)*.
 2. Flash the zip in **ReSukiSU / KernelSU / Magisk / APatch**.
 3. Reboot and enjoy all lenses (`0.6x`, `1x`, `2x`, and front camera).
 
 To revert, simply disable or uninstall the module in your root manager and reboot.
+
+> **Companion module:** Pair this with the **[Ace 6T / 15R Auto-Brightness Fix](https://github.com/intertiexd/ace6t-axionos-brightness-fix)** to fix AxionOS night-time brightness hunting and instant flashes with the official ColorOS `expressiveness` curve.
 
 ---
 
