@@ -1,6 +1,6 @@
 {
-  "version": "v2.0.1",
-  "versionCode": 201,
-  "zipUrl": "https://github.com/intertiexd/ace6t-axionos-fix/releases/download/v2.0.1/Ace6T-Camera-Fix-v2.0.1.zip",
-  "changelog": "https://raw.githubusercontent.com/intertiexd/ace6t-axionos-fix/main/CHANGELOG.md"
+  "version": "v2.1.0",
+  "versionCode": 210,
+  "zipUrl": "https://github.com/intertiexd/ace6t-axionos-camera-fix/releases/download/v2.1.0/Ace6T-Camera-Fix-v2.1.0.zip",
+  "changelog": "https://raw.githubusercontent.com/intertiexd/ace6t-axionos-camera-fix/main/CHANGELOG.md"
 }

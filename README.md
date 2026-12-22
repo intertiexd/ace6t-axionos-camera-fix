@@ -2,6 +2,8 @@
 
 A systemless **ReSukiSU / KernelSU / Magisk / APatch** module that fixes **all rear and front camera issues** when running **AxionOS (`macan`)** — or other AOSP ROMs built for the global **OnePlus 15R (`CPH2767`)** — on the Chinese **OnePlus Ace 6T (`PLR110`)**.
 
+**Tested on:** AxionOS 2.9 (Android 16) on OnePlus Ace 6T (PLR110).
+
 > **Upgrading from v1.x?** v1.x only patched two config files as a workaround for `0.6x` ultrawide distortion. **v2.x completely replaces v1.x** by solving the actual root cause natively across all lenses (and automatically removes legacy `ace6t_uw_fix` on install).
 
 ---
@@ -42,7 +44,8 @@ Flashing the full ColorOS `PLR110` `odm.img` over AxionOS can **bootloop** the R
 
 By contrast, this module:
 * Uses a clean read-only Magic Mount (`tmpfs` + `mount --bind`) to hide the 15R `macanEx*` / `libafCustomParam_Cam1.bin` files while keeping stock `/odm` AI models and `components/` untouched, and remains fully compatible with ReSukiSU / KernelSU `try_umount`.
-* Guards both installation (`customize.sh`) and boot (`post-fs-data.sh`) with `ro.boot.prjname == 24855` so it cannot accidentally activate on a real OnePlus 15R (`24877`).
+* Guards both installation (`customize.sh`) and boot (`post-fs-data.sh`) with `ro.boot.prjname == 24855` so it cannot accidentally activate on a real OnePlus 15R (`24877`), plus a `macanEx*` ROM guard so it refuses to install on stock ColorOS `PLR110`.
+* Fails safe: every copy/move/mount is checked and rolled back, so a partial mount can never leave an empty `/odm` camera directory. Each boot writes a diagnostic log to `/dev/.ace6t_camera_fix.log`.
 * Survives AxionOS OTA updates, supports in-app updates via `updateJson`, and can be disabled in one tap.
 
 ---
@@ -55,10 +58,24 @@ By contrast, this module:
 
 To revert, simply disable or uninstall the module in your root manager and reboot.
 
-> **Companion module:** Pair this with the **[Ace 6T / 15R Auto-Brightness Fix](https://github.com/intertiexd/ace6t-axionos-brightness-fix)** to fix AxionOS night-time brightness hunting and instant flashes with the official ColorOS `expressiveness` curve.
+### Companion modules
+
+Pairs well with the other Ace 6T (`PLR110`) / AxionOS fixes:
+
+* **[Ace 6T Auto-Brightness Fix](https://github.com/intertiexd/ace6t-axionos-brightness-fix)** — fixes AxionOS night-time brightness hunting and instant flashes with the official ColorOS `expressiveness` curve.
+* **[AxionOS Bubble IME Fix](https://github.com/intertiexd/axionos-bubble-ime-fix)** — fixes the floating/bubble IME behaviour on AxionOS.
 
 ---
 
 ## Credits
 
-* Diagnosed, engineered, and built with **Antigravity (Gemini)**.
+* **intertiexd** — module author, device testing and release engineering.
+* **Antigravity (Gemini)** — live camera HAL / logcat root-cause analysis, `PLR110` vs `macanEx` payload diffing, and boot-script implementation.
+
+---
+
+## License
+
+The **MIT license** in [`LICENSE`](LICENSE) covers this repository's **module scripts and documentation only**.
+
+The proprietary **OPPO / OnePlus ODM camera binaries** (drivers, tuning bins, DNG matrices, and configs) redistributed inside the release archives are **not** covered by that license and remain the property of their respective copyright holders. They are included solely to restore stock `PLR110` camera behaviour on the device they shipped with.

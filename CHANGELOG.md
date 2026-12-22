@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.1.0 (2026-12-22)
+- **`post-fs-data.sh` boot-script hardening (strict Android `mksh` + toybox only):**
+  - **Dynamic tmpfs sizing** — each overlay's `tmpfs` size is now computed from the measured size of the preserved stock entries (plus the PLR110 payload for `copy` mode) with an 8 MB headroom and a per-target floor, instead of fixed guesses.
+  - **Failure rollback to stock** — every `cp`, `mv`, and `mount` return code is checked; on any post-mount failure the overlay is unmounted (`umount` / `umount -l`) and the staging directories are removed, so the stock `/odm` directory stays intact and readable instead of being left half-mounted and empty.
+  - **Boot log** at `/dev/.ace6t_camera_fix.log` (truncated each boot) with a `log()` helper that records every skip, mount, and error path for troubleshooting.
+  - **Per-file SELinux context preservation** — original labels of all preserved stock entries are captured with `ls -Zd` before the tmpfs mount and replayed afterwards, so files that are not `vendor_file`/`vendor_configs_file` keep their exact context.
+  - **Idempotency guards** at script level and per mount target (`/proc/mounts` checks), so a second run in the same boot is a no-op.
+  - **`macanEx*` ROM guard** — refuses to run when `/odm/lib64/camera` contains no `macanEx*` files (stock ColorOS PLR110), in addition to the existing `ro.boot.prjname == 24855` guard.
+  - **`/odm/etc/camera/dng` stock-file preservation** — the DNG directory now goes through `magic_mount_dir` (`copy` mode) like `config/`, so any new OTA stock DNG files are kept instead of being dropped.
+  - Stopped re-running `find "$SRC" -exec chmod` on every boot (permissions are set once at install time).
+- **`customize.sh` improvements:**
+  - New ROM guard that aborts on stock ColorOS PLR110 / non-`macanEx` ROMs while still allowing in-place upgrades from v2.0.x (existing module dir or active tmpfs).
+  - Uses `set_perm_recursive` / `set_perm` (with `find` / `chmod` fallback) and seeds baseline `chcon` labels on the payload.
+  - Removed stray double blank lines; installer banner now reports `v2.1.0`.
+- **Packaging:** added `.gitignore`; `module.prop` and `update.json` now point at the `ace6t-axionos-camera-fix` repository; author/credits updated to `intertiexd & Antigravity (Gemini)`.
+- **README:** added "Tested on" (AxionOS 2.9 / Android 16 on OnePlus Ace 6T `PLR110`), both companion modules (`ace6t-axionos-brightness-fix`, `axionos-bubble-ime-fix`), a License section (MIT covers scripts and docs only; ODM camera binaries remain the property of their copyright holders), and refreshed Credits.
+
 ## v2.0.1 (2026-12-08)
 - **Hotfix for cold-boot `OplusCamera` crash on ReSukiSU / KernelSU / Zygisk:**
   - Fixed `post-fs-data.sh` where `toybox mount --rbind` did not recursively preserve child bind-mounts under `/odm/lib64/camera`.
