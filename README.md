@@ -1,81 +1,76 @@
 # OnePlus Ace 6T (`PLR110` / `macanc`) — Full Camera Fix for AxionOS (`macan`)
 
-A systemless **ReSukiSU / KernelSU / Magisk / APatch** module that fixes **all rear and front camera issues** when running **AxionOS (`macan`)** — or other AOSP ROMs built for the global **OnePlus 15R (`CPH2767`)** — on the Chinese **OnePlus Ace 6T (`PLR110`)**.
+A systemless **ReSukiSU / KernelSU / Magisk / APatch** module that fixes **0.6x, 1x, 2x, and 16MP front camera** issues on the **OnePlus Ace 6T (`PLR110`, `macanc`)** running **AxionOS (`macan`)** or other custom ROMs built for the global **OnePlus 15R (`CPH2767`)**.
 
-**Tested on:** AxionOS 2.9 (Android 16) on OnePlus Ace 6T (PLR110).
-
-> **Upgrading from v1.x?** v1.x only patched two config files as a workaround for `0.6x` ultrawide distortion. **v2.x completely replaces v1.x** by solving the actual root cause natively across all lenses (and automatically removes legacy `ace6t_uw_fix` on install).
+**Tested on:** AxionOS 2.9 (Android 16) · OnePlus Ace 6T (`PLR110`) · ReSukiSU `v4.2.0-rc3`
 
 ---
 
-## Root Cause
+## Why This Happens
 
-Although the **OnePlus Ace 6T (`PLR110`, `ro.boot.prjname=24855`)** and global **OnePlus 15R (`CPH2767`, `OP612DL1`)** share the same Snapdragon 8 Gen 5 (`SM8845`) platform, their camera hardware profiles and `/odm` camera binaries are **not identical**:
+Although the **OnePlus Ace 6T (`PLR110`, `prjname=24855`)** and global **OnePlus 15R (`CPH2767`, `prjname=24877`)** share the Snapdragon 8 Gen 5 (`SM8845`) platform, their camera hardware and `/odm` binaries differ:
 
-* AxionOS (`macan`) ships `/odm` extracted from the global **OnePlus 15R (`macanEx`)**.
-* Inside `/odm/lib64/camera/` and `/odm/etc/camera/`, **only `macanEx{Front,Main,Wide}`** sensor drivers, tuning binaries, AWB parameters, DNG matrices, and camera configs exist — **zero `macan{Front,Main,Wide}` (`PLR110`) files**.
-* On top of main/ultrawide tuning and calibration differences, the **15R uses a 32MP front sensor with autofocus (`0x32e2`)**, while the **Ace 6T uses a fixed-focus 16MP Sony IMX471 (`0x471`)**.
-
----
-
-## What It Appears Like (Symptoms on Stock AxionOS)
-
-On an unpatched OnePlus Ace 6T running AxionOS (`macan`), the camera app exhibits all four of these symptoms:
-
-1. **`1x` shutter freezes and never saves:** Pressing the shutter button hangs the capture pipeline and leaves `DCIM/Camera/` empty (`msm_cvp` / `GMEfusion` fails matrix validation: `ValidateTransformMatrix: actualVal 0.0`).
-2. **`2x` zoom instantly crashes/quits the Camera app:** Switching to `2x` triggers a `SIGABRT` in `vendor.qti.camera.provider-service_64` (`Usecase::DumpSystemEvent` / `qsc setting write failed`).
-3. **`0.6x` ultrawide looks severely stretched/warped:** In PHOTO mode, the image is shoved toward the corner with stretched/clamped edges (`MVG` logs `optimize_intrinsic() failed` and `inv() sum is zero!` every frame).
-4. **Front selfie camera fails to open/probe:** Kernel logs show `macanExFront read id: 0x0 expected id 0x32e2`.
+* AxionOS (`macan`) ships `/odm` from the global **OnePlus 15R (`macanEx*`)** with **zero `PLR110` (`macan*`)** camera drivers, tuning bins, AWB tables, or DNG matrices.
+* The 15R uses a **32MP autofocus** front sensor (`0x32e2`), while the Ace 6T uses a **16MP fixed-focus Sony IMX471** (`0x471`).
 
 ---
 
-## What Our Module Fixes
+## What It Fixes
 
-This module packages **only the 58 differing camera files** (~32 MB compressed) from stock **`PLR110_16.0.10.500 (CN01)`** `odm.img` and mounts them systemlessly at early boot (`post-fs-data.sh`) before the camera HAL starts:
+This module packages **only the 58 differing camera files** (~27 MB zip) from stock **`PLR110_16.0.10.500 (CN01)`** `odm.img` and mounts them systemlessly at early boot (`post-fs-data.sh`):
 
-* **`1x` main camera (`macanMain`, `0x906`)** — shutter works cleanly and saves full-res photos with zero freeze.
-* **`2x` in-sensor zoom (`SHDRINSENSORZOOM`)** — switches and captures with zero HAL crashes.
-* **`0.6x` ultrawide (`macanWide`, `0x5608`)** — fixed natively with full lens distortion correction intact.
-* **16MP front camera (`macanFront`, IMX471 `0x471`)** — probes and works cleanly.
+| Lens / Sensor | Stock AxionOS (`macan`) Symptom | With This Module |
+| :--- | :--- | :--- |
+| **1x Main** (`IMX906`, `0x906`) | Shutter freezes, never saves (`ValidateTransformMatrix: actualVal 0.0`) | Captures and saves cleanly |
+| **2x Zoom** (`SHDRINSENSORZOOM`) | Instant camera crash (`SIGABRT` in camera HAL) | Switches and shoots cleanly |
+| **0.6x Ultrawide** (`OV08D10`, `0x5608`) | Severely warped/stretched edges (`MVG: inv() sum is zero!`) | Native undistorted ultrawide |
+| **Front Selfie** (`IMX471`, `0x471`) | Fails to open (`macanExFront read id: 0x0 expected id 0x32e2`) | Full 16MP front camera works |
 
-### Why a Module Instead of Flashing `odm.img` in `fastbootd`?
+---
 
-Flashing the full ColorOS `PLR110` `odm.img` over AxionOS can **bootloop** the ROM because ColorOS `/odm` replaces AxionOS's SELinux policy (`odm_sepolicy.cil`), VINTF manifests, and hardware services (NFC, KeyMint, fingerprint, audio) — and gets wiped on every AxionOS OTA update anyway.
+## How It Works (Why Not Flash `odm.img`?)
 
-By contrast, this module:
-* Uses a clean read-only Magic Mount (`tmpfs` + `mount --bind`) to hide the 15R `macanEx*` / `libafCustomParam_Cam1.bin` files while keeping stock `/odm` AI models and `components/` untouched, and remains fully compatible with ReSukiSU / KernelSU `try_umount`.
-* Guards both installation (`customize.sh`) and boot (`post-fs-data.sh`) with `ro.boot.prjname == 24855` so it cannot accidentally activate on a real OnePlus 15R (`24877`), plus a `macanEx*` ROM guard so it refuses to install on stock ColorOS `PLR110`.
-* Fails safe: every copy/move/mount is checked and rolled back, so a partial mount can never leave an empty `/odm` camera directory. Each boot writes a diagnostic log to `/dev/.ace6t_camera_fix.log`.
-* Survives AxionOS OTA updates, supports in-app updates via `updateJson`, and can be disabled in one tap.
+Flashing the full ColorOS `PLR110` `odm.img` over AxionOS risks a **bootloop** (mismatched `odm_sepolicy.cil`, VINTF manifests, NFC/KeyMint/audio HALs) and gets wiped on every ROM OTA.
+
+Instead, this module:
+* **Systemless Magic Mount (`tmpfs` + `mount --bind`):** Hides 15R `macanEx*` files while keeping stock `/odm` AI models and `components/` intact; copies small app-readable configs into read-only `tmpfs` so ReSukiSU / KernelSU `try_umount` never strips them.
+* **Dual safety guards:** Checks `ro.boot.prjname == 24855` **and** `macanEx*` ROM presence so it cannot activate on a real OnePlus 15R (`24877`) or stock ColorOS `PLR110`.
+* **Fail-safe & OTA-safe:** Dynamically sizes `tmpfs`, preserves original per-file SELinux contexts, rolls back cleanly to stock on any mount error, survives AxionOS OTAs, and supports in-app updates via `updateJson`.
 
 ---
 
 ## Installation
 
-1. Download the latest **`Ace6T-Camera-Fix-v2.x.zip`** from **[Releases](https://github.com/intertiexd/ace6t-axionos-camera-fix/releases)** *(do not download GitHub's "Source code" zip — the release zip contains the `PLR110` camera files)*.
-2. Flash the zip in **ReSukiSU / KernelSU / Magisk / APatch**.
-3. Reboot and enjoy all lenses (`0.6x`, `1x`, `2x`, and front camera).
+1. Download **`Ace6T-Camera-Fix-v2.x.zip`** from **[Releases](https://github.com/intertiexd/ace6t-axionos-camera-fix/releases)** *(do not use GitHub's "Source code" zip — only the release archive contains the `PLR110` camera payload)*.
+2. Flash in **ReSukiSU / KernelSU / Magisk / APatch** and reboot.
+3. To revert, disable or uninstall the module in your root manager and reboot.
 
-To revert, simply disable or uninstall the module in your root manager and reboot.
+> **Upgrading from v1.x?** Legacy `ace6t_uw_fix` is removed automatically on install.
 
-### Companion modules
+### Troubleshooting
 
-Pairs well with the other Ace 6T (`PLR110`) / AxionOS fixes:
+Check the boot mount log if anything looks off:
+```sh
+adb shell su -c 'cat /dev/.ace6t_camera_fix.log'
+```
 
-* **[Ace 6T Auto-Brightness Fix](https://github.com/intertiexd/ace6t-axionos-brightness-fix)** — fixes AxionOS night-time brightness hunting and instant flashes with the official ColorOS `expressiveness` curve.
-* **[AxionOS Bubble IME Fix](https://github.com/intertiexd/axionos-bubble-ime-fix)** — fixes the floating/bubble IME behaviour on AxionOS.
+---
+
+## Companion Modules
+
+* **[Ace 6T / 15R Auto-Brightness Fix](https://github.com/intertiexd/ace6t-axionos-brightness-fix)** — ColorOS `expressiveness` curve, smooth ramp/hysteresis, and a `<= 55 nit` `120 Hz` blocking zone to stop low-brightness OLED flicker.
+* **[AxionOS Bubble IME Fix](https://github.com/intertiexd/axionos-bubble-ime-fix)** — Vector/LSPosed hook fixing Gboard/IME spawning behind Android Chat Bubbles.
 
 ---
 
 ## Credits
 
-* **intertiexd** — module author, device testing and release engineering.
-* **Antigravity (Gemini)** — live camera HAL / logcat root-cause analysis, `PLR110` vs `macanEx` payload diffing, and boot-script implementation.
+* **intertiexd** — module author, device testing, and release engineering.
+* **Antigravity (Gemini)** — live HAL/logcat diagnosis, payload diffing, and boot-script engineering.
+* **Claude (Opus)** — architecture & code review that drove the `v2.1.0` hardening and safety guards.
 
 ---
 
 ## License
 
-The **MIT license** in [`LICENSE`](LICENSE) covers this repository's **module scripts and documentation only**.
-
-The proprietary **OPPO / OnePlus ODM camera binaries** (drivers, tuning bins, DNG matrices, and configs) redistributed inside the release archives are **not** covered by that license and remain the property of their respective copyright holders. They are included solely to restore stock `PLR110` camera behaviour on the device they shipped with.
+The **MIT license** in [`LICENSE`](LICENSE) covers this repository's **scripts and documentation only**. Proprietary **OPPO / OnePlus ODM camera binaries** distributed in release archives remain the property of their respective copyright holders.
