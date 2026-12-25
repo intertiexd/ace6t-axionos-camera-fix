@@ -17,7 +17,7 @@ Although the **OnePlus Ace 6T (`PLR110`, `prjname=24855`)** and global **OnePlus
 
 ## What It Fixes
 
-This module packages **only the 58 differing camera files** (~27 MB zip) from stock **`PLR110_16.0.10.500 (CN01)`** `odm.img` and mounts them systemlessly at early boot (`post-fs-data.sh`):
+This module packages **only the 57 camera files** (~27 MB zip) from stock **`PLR110_16.0.10.500 (CN01)`** `odm.img` and mounts them systemlessly at early boot (`post-fs-data.sh`):
 
 | Lens / Sensor | Stock AxionOS (`macan`) Symptom | With This Module |
 | :--- | :--- | :--- |
@@ -35,7 +35,7 @@ Flashing the full ColorOS `PLR110` `odm.img` over AxionOS risks a **bootloop** (
 Instead, this module:
 * **Systemless Magic Mount (`tmpfs` + `mount --bind`):** Hides 15R `macanEx*` files while keeping stock `/odm` AI models and `components/` intact; copies small app-readable configs into read-only `tmpfs` so ReSukiSU / KernelSU `try_umount` never strips them.
 * **Dual safety guards:** Checks `ro.boot.prjname == 24855` **and** `macanEx*` ROM presence so it cannot activate on a real OnePlus 15R (`24877`) or stock ColorOS `PLR110`.
-* **Fail-safe & OTA-safe:** Dynamically sizes `tmpfs`, preserves original per-file SELinux contexts, rolls back cleanly to stock on any mount error, survives AxionOS OTAs, and supports in-app updates via `updateJson`.
+* **Manifest-verified atomic rollback (`v2.2.0`):** Verifies 50 required core camera files against SHA-256 manifests (`core.sha256`) before mounting, tracks kernel mount IDs via `/proc/self/mountinfo`, enforces verified `remount,bind,ro` and SELinux labels on every child bind, and unwinds mounts in strict reverse order on any required failure (recording a `.dirty` sentinel if cleanup fails so retries never stack mounts). Optional post-processing models (`face.sha256` = 5 files, `owl.sha256` = 2 files) roll back independently by group while leaving the 50-file core active.
 
 ---
 
@@ -58,16 +58,16 @@ adb shell su -c 'cat /dev/.ace6t_camera_fix.log'
 
 ## Companion Modules
 
-* **[Ace 6T / 15R Auto-Brightness Fix](https://github.com/intertiexd/ace6t-axionos-brightness-fix)** — ColorOS `expressiveness` curve, smooth ramp/hysteresis, and a `<= 55 nit` `120 Hz` blocking zone to stop low-brightness OLED flicker.
-* **[AxionOS Bubble IME Fix](https://github.com/intertiexd/axionos-bubble-ime-fix)** — Vector/LSPosed hook fixing Gboard/IME spawning behind Android Chat Bubbles.
+* **[Ace 6T / 15R Auto-Brightness Fix](https://github.com/intertiexd/ace6t-axionos-brightness-fix)** — True 1,772-nit Apollo calibration, HBM, LTM, dual-sensor ALS fusion, and a `<= 70 nit` `120 Hz` low-brightness lock.
+* **[AxionOS Bubble IME Fix](https://github.com/intertiexd/axionos-bubble-ime-fix)** — Xposed module fixing floating Gboard spawning behind Android Chat Bubbles.
 
 ---
 
 ## Credits
 
 * **intertiexd** — module author, device testing, and release engineering.
-* **Antigravity (Gemini)** — live HAL/logcat diagnosis, payload diffing, and boot-script engineering.
-* **Claude (Opus)** — architecture & code review that drove the `v2.1.0` hardening and safety guards.
+* **Gemini Neon** — live HAL/logcat diagnosis, payload diffing, boot-script engineering, and live device verification.
+* **Claude Opus and ChatGPT Astra** — code & architecture reviews, cross-directory rollback & manifest-verification hardening (`v2.1.0` / `v2.2.0`), and offline failure-path verification.
 
 ---
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.2.0 (2026-12-25)
+- **Manifest-verified payload (`57` files):** Split inventory into `core.sha256` (50 required), `face.sha256` (5 optional), and `owl.sha256` (2 optional) verified by `payload.sh` in `customize.sh` and `post-fs-data.sh`; added `package.py` for manifest-checked zip assembly and corrected README file count (`58 → 57`).
+- **Atomic mount-ID rollback:** Tracks kernel mount IDs via `/proc/self/mountinfo`, verifies `remount,bind,ro` and SELinux labels on every child bind, unwinds required mounts in reverse order on failure, rolls back optional `face`/`owl` groups independently, and blocks stacked retries via a `.dirty` sentinel if cleanup fails.
+- **Hardening:** Restricted `/dev/.ace6t_camera_fix` to `umask 077` (`0700`/`0600`) and cleaned up temporary staging files after `complete` is written.
+- **Credits:** Hardening & offline verification by **ChatGPT Astra**, live device verification & final hardening by **Gemini Neon**, building on **Claude Opus**'s `v2.1.0` review.
+
 ## v2.1.0 (2026-12-22)
 - **`post-fs-data.sh` boot-script hardening (strict Android `mksh` + toybox only):**
   - **Dynamic tmpfs sizing** — each overlay's `tmpfs` size is now computed from the measured size of the preserved stock entries (plus the PLR110 payload for `copy` mode) with an 8 MB headroom and a per-target floor, instead of fixed guesses.

@@ -1,7 +1,7 @@
 id=ace6t_camera_fix
 name=OnePlus Ace 6T (PLR110) Full Camera Fix for AxionOS
-version=v2.1.0
-versionCode=210
+version=v2.2.0
+versionCode=220
 author=intertiexd & Antigravity (Gemini)
 description=Fixes 0.6x, 1x, 2x & 16MP front camera on OnePlus Ace 6T (macanc) running OnePlus 15R (macan) AxionOS.
 updateJson=https://raw.githubusercontent.com/intertiexd/ace6t-axionos-camera-fix/main/update.json

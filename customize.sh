@@ -3,7 +3,7 @@
 # Pure POSIX shell / Android mksh compatible.
 
 ui_print "**************************************************"
-ui_print " OnePlus Ace 6T (PLR110) Full Camera Fix (v2.1.0) "
+ui_print " OnePlus Ace 6T (PLR110) Full Camera Fix (v2.2.0) "
 ui_print "**************************************************"
 
 # Safety guard 1: only OnePlus Ace 6T (PLR110, ro.boot.prjname 24855)
@@ -37,6 +37,9 @@ fi
 if [ ! -d "$MODPATH/odm/lib64/camera" ] || [ ! -d "$MODPATH/odm/etc/camera" ]; then
   abort "! Missing PLR110 camera payload (odm/). Please flash the full release zip from GitHub Releases."
 fi
+
+. "$MODPATH/payload.sh" || abort "! Missing payload verifier"
+verify_payload "$MODPATH" core 50 || abort "! Required camera payload is incomplete or corrupt"
 
 # Clean up legacy v1.x ultrawide-only module to avoid mount conflicts
 if [ -d "/data/adb/modules/ace6t_uw_fix" ]; then
